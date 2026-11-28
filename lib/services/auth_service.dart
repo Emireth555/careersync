@@ -14,6 +14,7 @@ class AuthService {
   final FirebaseAuth _auth;
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
+  Stream<User?> get userChanges => _auth.userChanges();
   User? get currentUser => _auth.currentUser;
 
   Future<void> signUp({

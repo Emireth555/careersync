@@ -1,30 +1,49 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:finalproject/core/utils/validators.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:finalproject/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('Validators.email', () {
+    test('acepta un correo válido', () {
+      expect(Validators.email('joj@correo.com'), isNull);
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('rechaza correos inválidos o vacíos', () {
+      expect(Validators.email(''), isNotNull);
+      expect(Validators.email('sin-arroba'), isNotNull);
+      expect(Validators.email('a@b'), isNotNull);
+    });
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  group('Validators.newPassword', () {
+    test('acepta una contraseña fuerte', () {
+      expect(Validators.newPassword('Segura#2026'), isNull);
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('rechaza contraseñas débiles', () {
+      expect(Validators.newPassword('corta'), isNotNull);
+      expect(Validators.newPassword('sinmayuscula#1'), isNotNull);
+      expect(Validators.newPassword('SINMINUSCULA#1'), isNotNull);
+      expect(Validators.newPassword('SinNumero#abc'), isNotNull);
+      expect(Validators.newPassword('SinSimbolo123'), isNotNull);
+    });
+  });
+
+  group('Validators.optionalHttpsUrl', () {
+    test('acepta vacío y enlaces https', () {
+      expect(Validators.optionalHttpsUrl(''), isNull);
+      expect(Validators.optionalHttpsUrl('https://empresa.com/vacante'), isNull);
+    });
+
+    test('rechaza http y otros esquemas', () {
+      expect(Validators.optionalHttpsUrl('http://empresa.com'), isNotNull);
+      expect(Validators.optionalHttpsUrl('javascript:alert(1)'), isNotNull);
+    });
+  });
+
+  group('Validators.salaryRange', () {
+    test('rechaza mínimo mayor que máximo', () {
+      expect(Validators.salaryRange('20000', '10000'), isNotNull);
+      expect(Validators.salaryRange('10000', '20000'), isNull);
+    });
   });
 }
