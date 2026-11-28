@@ -1,0 +1,147 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // ---------- Postulaciones privadas ----------
+    function validApplication(d) {
+      return d.keys().hasOnly([
+          'title', 'company', 'stage', 'mode', 'salaryMin', 'salaryMax',
+          'appliedAt', 'nextDate', 'notes', 'sourceJobId', 'createdAt'])
+        && d.keys().hasAll(
+          ['title', 'company', 'stage', 'mode', 'appliedAt', 'createdAt'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+        && d.company is string && d.company.size() > 0
+        && d.company.size() <= 100
+        && d.stage in
+          ['applied', 'hrInterview', 'technicalTest', 'offer', 'rejected']
+        && d.mode in ['remote', 'hybrid', 'onsite']
+        && (!('salaryMin' in d) ||
+            (d.salaryMin is int && d.salaryMin >= 0
+              && d.salaryMin <= 10000000))
+        && (!('salaryMax' in d) ||
+            (d.salaryMax is int && d.salaryMax >= 0
+              && d.salaryMax <= 10000000))
+        && (!('salaryMin' in d && 'salaryMax' in d) ||
+            d.salaryMin <= d.salaryMax)
+        && d.appliedAt is timestamp
+        && (!('nextDate' in d) || d.nextDate is timestamp)
+        && (!('notes' in d) ||
+            (d.notes is string && d.notes.size() <= 1000))
+        && (!('sourceJobId' in d) ||
+            (d.sourceJobId is string && d.sourceJobId.size() <= 40))
+        && d.createdAt is timestamp;
+    }
+
+    match /users/{uid}/applications/{appId} {
+      allow read, delete: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+        && validApplication(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isOwner(uid)
+        && validApplication(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    // ---------- Bolsa de vacantes compartidas ----------
+    function validJob(d) {
+      return d.keys().hasOnly([
+          'title', 'company', 'mode', 'location', 'link', 'description',
+          'authorId', 'saveCount', 'reportCount', 'createdAt'])
+        && d.keys().hasAll([
+          'title', 'company', 'mode', 'authorId', 'saveCount',
+          'reportCount', 'createdAt'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+        && d.company is string && d.company.size() > 0
+        && d.company.size() <= 100
+        && d.mode in ['remote', 'hybrid', 'onsite']
+        && (!('location' in d) ||
+            (d.location is string && d.location.size() <= 100))
+        && (!('link' in d) ||
+            (d.link is string && d.link.size() <= 500
+              && d.link.matches('https://[^ ]+')))
+        && (!('description' in d) ||
+            (d.description is string && d.description.size() <= 2000))
+        && d.authorId is string
+        && d.saveCount is int && d.saveCount >= 0
+        && d.reportCount is int && d.reportCount >= 0
+        && d.createdAt is timestamp;
+    }
+
+    match /jobs/{jobId} {
+
+      // Suma o resta 1 al contador solo si el documento marcador de este
+      // usuario se crea o se borra en la misma operación.
+      function counterStep(field, sub, allowDecrement) {
+        let changed =
+          request.resource.data.diff(resource.data).affectedKeys();
+        let marker = /databases/$(database)/documents/jobs/$(jobId)/$(sub)/$(request.auth.uid);
+        return changed.hasOnly([field])
+          && validJob(request.resource.data)
+          && (
+            (request.resource.data[field] == resource.data[field] + 1
+              && !exists(marker) && existsAfter(marker))
+            ||
+            (allowDecrement
+              && request.resource.data[field] == resource.data[field] - 1
+              && exists(marker) && !existsAfter(marker))
+          );
+      }
+
+      function authorEdit() {
+        return resource.data.authorId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(
+                ['title', 'company', 'mode', 'location', 'link',
+                 'description'])
+          && validJob(request.resource.data);
+      }
+
+      allow read: if isVerified();
+
+      allow create: if isVerified()
+        && validJob(request.resource.data)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.saveCount == 0
+        && request.resource.data.reportCount == 0
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isVerified() && (
+        authorEdit()
+        || counterStep('saveCount', 'saves', true)
+        || counterStep('reportCount', 'reports', false)
+      );
+
+      allow delete: if isVerified() && resource.data.authorId == request.auth.uid;
+
+      match /saves/{uid} {
+        allow read: if isVerified();
+        allow create: if isVerified() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isVerified() && uid == request.auth.uid;
+      }
+
+      match /reports/{uid} {
+        allow read: if isVerified() && uid == request.auth.uid;
+        allow create: if isVerified() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time;
+      }
+    }
+  }
+}
