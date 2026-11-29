@@ -78,7 +78,7 @@ service cloud.firestore {
             (d.location is string && d.location.size() <= 100))
         && (!('link' in d) ||
             (d.link is string && d.link.size() <= 500
-              && d.link.matches('https://[^ ]+')))
+              && d.link.matches('https://\\S+')))
         && (!('description' in d) ||
             (d.description is string && d.description.size() <= 2000))
         && d.authorId is string

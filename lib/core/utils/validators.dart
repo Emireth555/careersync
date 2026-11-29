@@ -66,6 +66,7 @@ class Validators {
     final v = value?.trim() ?? '';
     if (v.isEmpty) return null;
     if (v.length > 500) return 'El enlace es demasiado largo';
+    if (RegExp(r'\s').hasMatch(v)) return 'El enlace no puede tener espacios';
     final uri = Uri.tryParse(v);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       return 'Usa un enlace seguro que empiece con https://';

@@ -38,6 +38,11 @@ void main() {
       expect(Validators.optionalHttpsUrl('http://empresa.com'), isNotNull);
       expect(Validators.optionalHttpsUrl('javascript:alert(1)'), isNotNull);
     });
+
+    test('rechaza enlaces con espacios o saltos de línea', () {
+      expect(Validators.optionalHttpsUrl('https://a.com/x y'), isNotNull);
+      expect(Validators.optionalHttpsUrl('https://a.com/\nmalo'), isNotNull);
+    });
   });
 
   group('Validators.salaryRange', () {
