@@ -12,8 +12,8 @@ tablero en tiempo real y ofrece una bolsa de vacantes compartida por la comunida
   Prueba técnica, Oferta, Rechazado), con modalidad, rango salarial, fechas y notas.
 - **Métricas:** total, activas, tasa de respuesta, distribución por etapa y
   próximas fechas, calculadas al instante.
-- **Comunidad:** feed en tiempo real de vacantes compartidas; guardar, reportar e
-  importar una vacante al tablero personal.
+- **Comunidad:** feed en tiempo real de vacantes compartidas; guardar (con
+  filtro "Guardadas"), reportar e importar una vacante al tablero personal.
 
 ## Tecnologías
 

@@ -20,6 +20,7 @@ class CommunityScreen extends ConsumerStatefulWidget {
 
 class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   WorkMode? _filter;
+  bool _onlySaved = false;
 
   /// Vacantes con una operación en curso; ignora toques repetidos.
   final _pending = <String>{};
@@ -200,9 +201,12 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
             );
           }
 
-          final visible = _filter == null
-              ? list
-              : list.where((j) => j.mode == _filter).toList();
+          final visible = list
+              .where((j) => _filter == null || j.mode == _filter)
+              // Solo se consultan los marcadores cuando el filtro está activo.
+              .where((j) =>
+                  !_onlySaved || ref.watch(jobSavedProvider(j.id)).value == true)
+              .toList();
           final myUid = ref.read(authServiceProvider).currentUser?.uid;
 
           return Column(
@@ -214,6 +218,19 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        avatar: Icon(
+                          _onlySaved ? Icons.bookmark : Icons.bookmark_border,
+                          size: 18,
+                        ),
+                        showCheckmark: false,
+                        label: const Text('Guardadas'),
+                        selected: _onlySaved,
+                        onSelected: (v) => setState(() => _onlySaved = v),
+                      ),
+                    ),
                     _ModeChip(
                       label: 'Todas',
                       selected: _filter == null,
@@ -230,11 +247,18 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
               ),
               Expanded(
                 child: visible.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.search_off,
-                        title: 'Sin vacantes con este filtro',
-                        message: 'Prueba con otra modalidad',
-                      )
+                    ? (_onlySaved
+                        ? const EmptyState(
+                            icon: Icons.bookmark_border,
+                            title: 'No tienes vacantes guardadas aquí',
+                            message: 'Toca el marcador de una vacante para '
+                                'encontrarla después en este filtro',
+                          )
+                        : const EmptyState(
+                            icon: Icons.search_off,
+                            title: 'Sin vacantes con este filtro',
+                            message: 'Prueba con otra modalidad',
+                          ))
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                         itemCount: visible.length,
