@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:finalproject/core/utils/formatters.dart';
 import 'package:finalproject/core/utils/validators.dart';
 import 'package:finalproject/models/enums.dart';
@@ -98,12 +100,17 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
     final service = ref.read(applicationsServiceProvider);
 
     try {
-      if (_isEditing) {
-        await service.update(uid, app);
-      } else {
-        await service.add(uid, app);
-      }
+      final write =
+          _isEditing ? service.update(uid, app) : service.add(uid, app);
+      await write.timeout(offlineWriteTimeout);
       if (mounted) Navigator.of(context).pop();
+    } on TimeoutException {
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(
+        const SnackBar(content: Text(offlineSavedMessage)),
+      );
     } on DataException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {

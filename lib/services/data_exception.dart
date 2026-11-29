@@ -8,6 +8,14 @@ class DataException implements Exception {
   String toString() => message;
 }
 
+/// Sin conexión, Firestore guarda la escritura en el teléfono pero su Future
+/// no termina hasta que el servidor la confirma. Pasado este tiempo, los
+/// formularios se cierran y avisan que se sincronizará después.
+const offlineWriteTimeout = Duration(seconds: 8);
+
+const offlineSavedMessage =
+    'Guardado en tu teléfono. Se sincronizará cuando haya conexión';
+
 /// Ejecuta una operación y convierte los errores de Firestore en
 /// [DataException] con mensajes genéricos.
 Future<T> guard<T>(Future<T> Function() action) async {

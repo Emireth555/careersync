@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:finalproject/core/utils/validators.dart';
 import 'package:finalproject/models/enums.dart';
 import 'package:finalproject/models/shared_job.dart';
@@ -61,8 +63,18 @@ class _JobFormScreenState extends ConsumerState<JobFormScreen> {
     );
 
     try {
-      await ref.read(jobsServiceProvider).create(job);
+      await ref
+          .read(jobsServiceProvider)
+          .create(job)
+          .timeout(offlineWriteTimeout);
       if (mounted) Navigator.of(context).pop();
+    } on TimeoutException {
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(
+        const SnackBar(content: Text(offlineSavedMessage)),
+      );
     } on DataException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
