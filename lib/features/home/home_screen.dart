@@ -2,6 +2,7 @@ import 'package:finalproject/core/widgets/account_menu.dart';
 import 'package:finalproject/core/widgets/empty_state.dart';
 import 'package:finalproject/features/board/board_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:finalproject/features/metrics/metrics_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,7 +21,7 @@ class _HomeScreenState extends State<HomeScreen> {
         index: _index,
         children: const [
           BoardScreen(),
-          _ComingSoon(title: 'Métricas'),
+                    MetricsScreen(),
           _ComingSoon(title: 'Comunidad'),
         ],
       ),

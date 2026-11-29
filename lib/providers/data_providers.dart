@@ -4,6 +4,7 @@ import 'package:finalproject/providers/auth_providers.dart';
 import 'package:finalproject/services/applications_service.dart';
 import 'package:finalproject/services/jobs_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finalproject/core/utils/metrics.dart';
 
 final applicationsServiceProvider =
     Provider<ApplicationsService>((ref) => ApplicationsService());
@@ -31,4 +32,11 @@ final jobSavedProvider = StreamProvider.family<bool, String>((ref, jobId) {
   final user = ref.watch(authStateProvider).value;
   if (user == null || !user.emailVerified) return Stream.value(false);
   return ref.watch(jobsServiceProvider).watchSaved(jobId, user.uid);
+});
+
+/// Métricas calculadas al instante a partir de las postulaciones.
+final metricsProvider = Provider<AsyncValue<ApplicationMetrics>>((ref) {
+  return ref
+      .watch(applicationsProvider)
+      .whenData((apps) => ApplicationMetrics.from(apps));
 });
