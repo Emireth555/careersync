@@ -1,0 +1,175 @@
+import 'package:finalproject/core/theme/stage_style.dart';
+import 'package:finalproject/core/utils/formatters.dart';
+import 'package:finalproject/models/shared_job.dart';
+import 'package:finalproject/providers/data_providers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+enum JobAction { report, delete }
+
+class JobCard extends ConsumerWidget {
+  const JobCard({
+    super.key,
+    required this.job,
+    required this.isAuthor,
+    required this.onToggleSave,
+    required this.onImport,
+    required this.onAction,
+    this.onOpenLink,
+  });
+
+  final SharedJob job;
+  final bool isAuthor;
+  final void Function(bool currentlySaved) onToggleSave;
+  final VoidCallback onImport;
+  final ValueChanged<JobAction> onAction;
+  final VoidCallback? onOpenLink;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final saved = ref.watch(jobSavedProvider(job.id)).value ?? false;
+    final muted = theme.textTheme.bodySmall?.color;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    job.title,
+                    style: theme.textTheme.titleMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                PopupMenuButton<JobAction>(
+                  tooltip: 'Opciones',
+                  onSelected: onAction,
+                  itemBuilder: (_) => [
+                    if (isAuthor)
+                      const PopupMenuItem(
+                        value: JobAction.delete,
+                        child: Text('Eliminar mi publicación'),
+                      )
+                    else
+                      const PopupMenuItem(
+                        value: JobAction.report,
+                        child: Text('Reportar'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Text(job.company, style: theme.textTheme.bodyMedium),
+            ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _Chip(icon: job.mode.icon, label: job.mode.label),
+                  if (job.location.isNotEmpty)
+                    _Chip(
+                      icon: Icons.place_outlined,
+                      label: job.location,
+                    ),
+                  _Chip(
+                    icon: Icons.schedule,
+                    label: formatTimeAgo(job.createdAt),
+                  ),
+                  if (isAuthor)
+                    _Chip(icon: Icons.person_outline, label: 'Tu publicación'),
+                ],
+              ),
+            ),
+            if (job.description.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Text(
+                  job.description,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                TextButton.icon(
+                  onPressed: () => onToggleSave(saved),
+                  icon: Icon(
+                    saved ? Icons.bookmark : Icons.bookmark_border,
+                    size: 20,
+                  ),
+                  label: Text('${job.saveCount}'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: saved
+                        ? theme.colorScheme.primary
+                        : muted,
+                  ),
+                ),
+                const Spacer(),
+                if (onOpenLink != null)
+                  IconButton(
+                    tooltip: 'Ver oferta',
+                    icon: const Icon(Icons.open_in_new, size: 20),
+                    onPressed: onOpenLink,
+                  ),
+                TextButton.icon(
+                  onPressed: onImport,
+                  icon: const Icon(Icons.add_task, size: 20),
+                  label: const Text('Importar'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.color;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outline),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: muted),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

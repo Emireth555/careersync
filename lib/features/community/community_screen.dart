@@ -1,0 +1,265 @@
+import 'package:finalproject/core/widgets/account_menu.dart';
+import 'package:finalproject/core/widgets/empty_state.dart';
+import 'package:finalproject/features/community/job_form_screen.dart';
+import 'package:finalproject/features/community/widgets/job_card.dart';
+import 'package:finalproject/models/enums.dart';
+import 'package:finalproject/models/shared_job.dart';
+import 'package:finalproject/providers/auth_providers.dart';
+import 'package:finalproject/providers/data_providers.dart';
+import 'package:finalproject/services/data_exception.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class CommunityScreen extends ConsumerStatefulWidget {
+  const CommunityScreen({super.key});
+
+  @override
+  ConsumerState<CommunityScreen> createState() => _CommunityScreenState();
+}
+
+class _CommunityScreenState extends ConsumerState<CommunityScreen> {
+  WorkMode? _filter;
+
+  String get _uid => ref.read(authServiceProvider).currentUser!.uid;
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _run(
+    Future<void> Function() action, {
+    String? success,
+  }) async {
+    try {
+      await action();
+      if (success != null) _snack(success);
+    } on DataException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  Future<bool> _confirm({
+    required String title,
+    required String message,
+    required String confirmLabel,
+  }) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
+  void _openForm() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const JobFormScreen(),
+      ),
+    );
+  }
+
+  Future<void> _toggleSave(SharedJob job, bool saved) {
+    final service = ref.read(jobsServiceProvider);
+    return _run(
+      () => saved
+          ? service.unsave(job.id, _uid)
+          : service.save(job.id, _uid),
+    );
+  }
+
+  Future<void> _import(SharedJob job) {
+    return _run(
+      () => ref
+          .read(jobsServiceProvider)
+          .importToBoard(uid: _uid, job: job),
+      success: 'Vacante importada a tu tablero',
+    );
+  }
+
+  Future<void> _report(SharedJob job) async {
+    final ok = await _confirm(
+      title: 'Reportar vacante',
+      message: 'Úsalo si es spam, engañosa o un enlace sospechoso. '
+          'No se puede deshacer.',
+      confirmLabel: 'Reportar',
+    );
+    if (!ok) return;
+
+    await _run(() async {
+      final service = ref.read(jobsServiceProvider);
+      final already = await guard(() => service.hasReported(job.id, _uid));
+      if (already) throw const DataException('Ya reportaste esta vacante');
+      await service.report(job.id, _uid);
+    }, success: 'Gracias, tu reporte fue enviado');
+  }
+
+  Future<void> _delete(SharedJob job) async {
+    final ok = await _confirm(
+      title: 'Eliminar publicación',
+      message: '¿Eliminar "${job.title}" de ${job.company}? '
+          'Dejará de verse para la comunidad.',
+      confirmLabel: 'Eliminar',
+    );
+    if (!ok) return;
+    await _run(() => ref.read(jobsServiceProvider).delete(job.id));
+  }
+
+  Future<void> _openLink(String link) async {
+    final uri = Uri.tryParse(link);
+    if (uri == null || uri.scheme != 'https') {
+      _snack('Enlace no válido');
+      return;
+    }
+    try {
+      final opened =
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) _snack('No se pudo abrir el enlace');
+    } catch (_) {
+      _snack('No se pudo abrir el enlace');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final jobs = ref.watch(sharedJobsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Comunidad'),
+        actions: const [AccountMenuButton()],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openForm,
+        icon: const Icon(Icons.add),
+        label: const Text('Publicar'),
+      ),
+      body: jobs.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stack) => const EmptyState(
+          icon: Icons.cloud_off_outlined,
+          title: 'No se pudo cargar la bolsa de vacantes',
+          message: 'Revisa tu conexión e inténtalo de nuevo',
+        ),
+        data: (list) {
+          if (list.isEmpty) {
+            return EmptyState(
+              icon: Icons.groups_outlined,
+              title: 'Aún no hay vacantes',
+              message: 'Sé el primero en compartir una oportunidad '
+                  'con la comunidad',
+              action: FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                onPressed: _openForm,
+                icon: const Icon(Icons.add),
+                label: const Text('Publicar vacante'),
+              ),
+            );
+          }
+
+          final visible = _filter == null
+              ? list
+              : list.where((j) => j.mode == _filter).toList();
+          final myUid = ref.read(authServiceProvider).currentUser?.uid;
+
+          return Column(
+            children: [
+              SizedBox(
+                height: 52,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  children: [
+                    _ModeChip(
+                      label: 'Todas',
+                      selected: _filter == null,
+                      onSelected: () => setState(() => _filter = null),
+                    ),
+                    for (final m in WorkMode.values)
+                      _ModeChip(
+                        label: m.label,
+                        selected: _filter == m,
+                        onSelected: () => setState(() => _filter = m),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: visible.isEmpty
+                    ? const EmptyState(
+                        icon: Icons.search_off,
+                        title: 'Sin vacantes con este filtro',
+                        message: 'Prueba con otra modalidad',
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                        itemCount: visible.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 12),
+                        itemBuilder: (context, i) {
+                          final job = visible[i];
+                          final link = job.link;
+                          return JobCard(
+                            job: job,
+                            isAuthor: job.authorId == myUid,
+                            onToggleSave: (saved) => _toggleSave(job, saved),
+                            onImport: () => _import(job),
+                            onAction: (action) => switch (action) {
+                              JobAction.report => _report(job),
+                              JobAction.delete => _delete(job),
+                            },
+                            onOpenLink: (link != null && link.isNotEmpty)
+                                ? () => _openLink(link)
+                                : null,
+                          );
+                        },
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ModeChip extends StatelessWidget {
+  const _ModeChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onSelected(),
+      ),
+    );
+  }
+}

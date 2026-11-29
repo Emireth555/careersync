@@ -1,8 +1,7 @@
-import 'package:finalproject/core/widgets/account_menu.dart';
-import 'package:finalproject/core/widgets/empty_state.dart';
 import 'package:finalproject/features/board/board_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:finalproject/features/community/community_screen.dart';
 import 'package:finalproject/features/metrics/metrics_screen.dart';
+import 'package:flutter/material.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,8 +20,8 @@ class _HomeScreenState extends State<HomeScreen> {
         index: _index,
         children: const [
           BoardScreen(),
-                    MetricsScreen(),
-          _ComingSoon(title: 'Comunidad'),
+          MetricsScreen(),
+          CommunityScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -45,24 +44,6 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Comunidad',
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Temporal: se reemplaza en las Fases 5 y 6.
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title), actions: const [AccountMenuButton()]),
-      body: const EmptyState(
-        icon: Icons.construction_outlined,
-        title: 'Próximamente',
       ),
     );
   }
