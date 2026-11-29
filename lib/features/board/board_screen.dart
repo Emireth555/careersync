@@ -61,7 +61,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
         ),
       ),
     );
-    if (selected == null || selected == app.stage) return;
+    if (selected == null || selected == app.stage || !mounted) return;
     await _run(
       () => ref
           .read(applicationsServiceProvider)
@@ -88,7 +88,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
     await _run(
       () => ref.read(applicationsServiceProvider).delete(_uid, app.id),
     );

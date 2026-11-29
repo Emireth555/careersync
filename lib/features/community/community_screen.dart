@@ -21,7 +21,19 @@ class CommunityScreen extends ConsumerStatefulWidget {
 class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   WorkMode? _filter;
 
+  /// Vacantes con una operación en curso; ignora toques repetidos.
+  final _pending = <String>{};
+
   String get _uid => ref.read(authServiceProvider).currentUser!.uid;
+
+  Future<void> _once(String jobId, Future<void> Function() action) async {
+    if (!_pending.add(jobId)) return;
+    try {
+      await action();
+    } finally {
+      _pending.remove(jobId);
+    }
+  }
 
   void _snack(String message) {
     if (!mounted) return;
@@ -77,19 +89,25 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
 
   Future<void> _toggleSave(SharedJob job, bool saved) {
     final service = ref.read(jobsServiceProvider);
-    return _run(
-      () => saved
-          ? service.unsave(job.id, _uid)
-          : service.save(job.id, _uid),
+    return _once(
+      job.id,
+      () => _run(
+        () => saved
+            ? service.unsave(job.id, _uid)
+            : service.save(job.id, _uid),
+      ),
     );
   }
 
   Future<void> _import(SharedJob job) {
-    return _run(
-      () => ref
-          .read(jobsServiceProvider)
-          .importToBoard(uid: _uid, job: job),
-      success: 'Vacante importada a tu tablero',
+    return _once(
+      job.id,
+      () => _run(
+        () => ref
+            .read(jobsServiceProvider)
+            .importToBoard(uid: _uid, job: job),
+        success: 'Vacante importada a tu tablero',
+      ),
     );
   }
 
@@ -100,14 +118,17 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
           'No se puede deshacer.',
       confirmLabel: 'Reportar',
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
-    await _run(() async {
-      final service = ref.read(jobsServiceProvider);
-      final already = await guard(() => service.hasReported(job.id, _uid));
-      if (already) throw const DataException('Ya reportaste esta vacante');
-      await service.report(job.id, _uid);
-    }, success: 'Gracias, tu reporte fue enviado');
+    await _once(
+      job.id,
+      () => _run(() async {
+        final service = ref.read(jobsServiceProvider);
+        final already = await guard(() => service.hasReported(job.id, _uid));
+        if (already) throw const DataException('Ya reportaste esta vacante');
+        await service.report(job.id, _uid);
+      }, success: 'Gracias, tu reporte fue enviado'),
+    );
   }
 
   Future<void> _delete(SharedJob job) async {
@@ -117,8 +138,11 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
           'Dejará de verse para la comunidad.',
       confirmLabel: 'Eliminar',
     );
-    if (!ok) return;
-    await _run(() => ref.read(jobsServiceProvider).delete(job.id));
+    if (!ok || !mounted) return;
+    await _once(
+      job.id,
+      () => _run(() => ref.read(jobsServiceProvider).delete(job.id)),
+    );
   }
 
   Future<void> _openLink(String link) async {

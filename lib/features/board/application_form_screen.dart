@@ -246,7 +246,9 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
                     ? null
                     : () async {
                         final d = await _pickDate(_appliedAt);
-                        if (d != null) setState(() => _appliedAt = d);
+                        if (d != null && mounted) {
+                          setState(() => _appliedAt = d);
+                        }
                       },
               ),
               const SizedBox(height: 14),
@@ -257,7 +259,9 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
                     ? null
                     : () async {
                         final d = await _pickDate(_nextDate ?? DateTime.now());
-                        if (d != null) setState(() => _nextDate = d);
+                        if (d != null && mounted) {
+                          setState(() => _nextDate = d);
+                        }
                       },
                 onClear: _saving ? null : () => setState(() => _nextDate = null),
               ),

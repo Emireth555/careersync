@@ -15,6 +15,7 @@ class VerifyEmailScreen extends ConsumerStatefulWidget {
 
 class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   bool _checking = false;
+  bool _sending = false;
   int _cooldown = 0;
   Timer? _timer;
   String? _message;
@@ -52,6 +53,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   }
 
   Future<void> _resend() async {
+    setState(() => _sending = true);
     try {
       await ref.read(authServiceProvider).resendVerification();
       if (!mounted) return;
@@ -59,6 +61,8 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       _startCooldown();
     } on AuthException catch (e) {
       if (mounted) setState(() => _message = e.message);
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -101,7 +105,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
           ),
           const SizedBox(height: 12),
           OutlinedButton(
-            onPressed: _cooldown > 0 ? null : _resend,
+            onPressed: (_cooldown > 0 || _sending) ? null : _resend,
             child: Text(
               _cooldown > 0
                   ? 'Reenviar correo ($_cooldown s)'

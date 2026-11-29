@@ -28,7 +28,8 @@ class JobCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final saved = ref.watch(jobSavedProvider(job.id)).value ?? false;
+    final savedState = ref.watch(jobSavedProvider(job.id));
+    final saved = savedState.value ?? false;
     final muted = theme.textTheme.bodySmall?.color;
 
     return Card(
@@ -107,7 +108,10 @@ class JobCard extends ConsumerWidget {
             Row(
               children: [
                 TextButton.icon(
-                  onPressed: () => onToggleSave(saved),
+                  // Hasta saber si ya está guardada, no se permite tocar.
+                  onPressed: savedState.hasValue
+                      ? () => onToggleSave(saved)
+                      : null,
                   icon: Icon(
                     saved ? Icons.bookmark : Icons.bookmark_border,
                     size: 20,
