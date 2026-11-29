@@ -33,122 +33,161 @@ class JobCard extends ConsumerWidget {
     final savedState = ref.watch(jobSavedProvider(job.id));
     final saved = savedState.value ?? false;
     final muted = theme.textTheme.bodySmall?.color;
+    final isDark = theme.brightness == Brightness.dark;
+    // Cada vacante toma el color de su empresa (el mismo del avatar).
+    final brand = CompanyAvatar.colorFor(job.company);
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CompanyAvatar(name: job.company),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        job.title,
-                        style: theme.textTheme.titleMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        job.company,
-                        style: theme.textTheme.bodySmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+      clipBehavior: Clip.antiAlias,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          // Mismo RGB con alfa 0 al final: desvanecer hacia "transparent"
+          // (negro) oscurecería el centro.
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, 0.65],
+            colors: [
+              brand.withValues(alpha: isDark ? 0.14 : 0.08),
+              brand.withValues(alpha: 0),
+            ],
+          ),
+          border: Border(top: BorderSide(color: brand, width: 3)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 8, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CompanyAvatar(name: job.company),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          job.title,
+                          style: theme.textTheme.titleMedium,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          job.company,
+                          style: theme.textTheme.bodySmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuButton<JobAction>(
+                    tooltip: 'Opciones',
+                    onSelected: onAction,
+                    itemBuilder: (_) => [
+                      if (isAuthor)
+                        const PopupMenuItem(
+                          value: JobAction.delete,
+                          child: Text('Eliminar mi publicación'),
+                        )
+                      else
+                        const PopupMenuItem(
+                          value: JobAction.report,
+                          child: Text('Reportar'),
+                        ),
                     ],
                   ),
-                ),
-                PopupMenuButton<JobAction>(
-                  tooltip: 'Opciones',
-                  onSelected: onAction,
-                  itemBuilder: (_) => [
+                ],
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _Chip(
+                      icon: job.mode.icon,
+                      label: job.mode.label,
+                      color: job.mode.color,
+                    ),
+                    if (job.location.isNotEmpty)
+                      _Chip(icon: Icons.place_outlined, label: job.location),
+                    _Chip(
+                      icon: Icons.schedule,
+                      label: formatTimeAgo(job.createdAt),
+                    ),
                     if (isAuthor)
-                      const PopupMenuItem(
-                        value: JobAction.delete,
-                        child: Text('Eliminar mi publicación'),
-                      )
-                    else
-                      const PopupMenuItem(
-                        value: JobAction.report,
-                        child: Text('Reportar'),
+                      _Chip(
+                        icon: Icons.person_outline,
+                        label: 'Tu publicación',
+                        color: AppColors.teal,
                       ),
                   ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _Chip(icon: job.mode.icon, label: job.mode.label),
-                  if (job.location.isNotEmpty)
-                    _Chip(icon: Icons.place_outlined, label: job.location),
-                  _Chip(
-                    icon: Icons.schedule,
-                    label: formatTimeAgo(job.createdAt),
+              ),
+              if (job.description.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Text(
+                    job.description,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
                   ),
-                  if (isAuthor)
-                    _Chip(
-                      icon: Icons.person_outline,
-                      label: 'Tu publicación',
-                      color: AppColors.teal,
+                ),
+              ],
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  TextButton.icon(
+                    // Hasta saber si ya está guardada, no se permite tocar.
+                    onPressed: savedState.hasValue
+                        ? () => onToggleSave(saved)
+                        : null,
+                    icon: Icon(
+                      saved ? Icons.bookmark : Icons.bookmark_border,
+                      size: 20,
                     ),
+                    label: Text('${job.saveCount}'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: saved
+                          ? theme.colorScheme.primary
+                          : muted,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (onOpenLink != null)
+                    IconButton(
+                      tooltip: 'Ver oferta',
+                      icon: const Icon(Icons.open_in_new, size: 20),
+                      onPressed: onOpenLink,
+                    ),
+                  const SizedBox(width: 4),
+                  // Acción principal: botón tonal índigo, compacto.
+                  FilledButton.tonalIcon(
+                    onPressed: onImport,
+                    icon: const Icon(Icons.add_task, size: 18),
+                    label: const Text('Importar'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      elevation: 0,
+                      backgroundColor: AppColors.accent.withValues(
+                        alpha: isDark ? 0.24 : 0.12,
+                      ),
+                      foregroundColor: isDark
+                          ? AppColors.accentSoft
+                          : AppColors.accentDeep,
+                    ),
+                  ),
                 ],
               ),
-            ),
-            if (job.description.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(
-                  job.description,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
             ],
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                TextButton.icon(
-                  // Hasta saber si ya está guardada, no se permite tocar.
-                  onPressed: savedState.hasValue
-                      ? () => onToggleSave(saved)
-                      : null,
-                  icon: Icon(
-                    saved ? Icons.bookmark : Icons.bookmark_border,
-                    size: 20,
-                  ),
-                  label: Text('${job.saveCount}'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: saved ? theme.colorScheme.primary : muted,
-                  ),
-                ),
-                const Spacer(),
-                if (onOpenLink != null)
-                  IconButton(
-                    tooltip: 'Ver oferta',
-                    icon: const Icon(Icons.open_in_new, size: 20),
-                    onPressed: onOpenLink,
-                  ),
-                TextButton.icon(
-                  onPressed: onImport,
-                  icon: const Icon(Icons.add_task, size: 20),
-                  label: const Text('Importar'),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
