@@ -37,6 +37,9 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
 
   bool get _isEditing => widget.existing != null;
 
+  /// Puesto, empresa y modalidad quedan bloqueados si viene de la Comunidad.
+  bool get _isImported => widget.existing?.isImported ?? false;
+
   @override
   void initState() {
     super.initState();
@@ -81,12 +84,14 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
     });
 
     final existing = widget.existing;
+    // En importadas se reenvían los valores originales, no los del formulario.
+    final locked = _isImported ? existing : null;
     final app = JobApplication(
       id: existing?.id ?? '',
-      title: _title.text,
-      company: _company.text,
+      title: locked?.title ?? _title.text,
+      company: locked?.company ?? _company.text,
       stage: _stage,
-      mode: _mode,
+      mode: locked?.mode ?? _mode,
       salaryMin: int.tryParse(_salaryMin.text.trim()),
       salaryMax: int.tryParse(_salaryMax.text.trim()),
       appliedAt: _appliedAt,
@@ -143,29 +148,57 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
+              if (_isImported) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.lock_outline, size: 18, color: colors.primary),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Importada de la Comunidad: puesto, empresa y '
+                          'modalidad se conservan como en la oferta original.',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               TextFormField(
+                key: const ValueKey('field-title'),
                 controller: _title,
-                enabled: !_saving,
+                enabled: !_saving && !_isImported,
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.sentences,
                 inputFormatters: [LengthLimitingTextInputFormatter(100)],
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Puesto',
-                  prefixIcon: Icon(Icons.work_outline),
+                  prefixIcon: const Icon(Icons.work_outline),
+                  suffixIcon:
+                      _isImported ? const Icon(Icons.lock_outline) : null,
                 ),
                 validator: (v) =>
                     Validators.required(v, field: 'El puesto', max: 100),
               ),
               const SizedBox(height: 14),
               TextFormField(
+                key: const ValueKey('field-company'),
                 controller: _company,
-                enabled: !_saving,
+                enabled: !_saving && !_isImported,
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.words,
                 inputFormatters: [LengthLimitingTextInputFormatter(100)],
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Empresa',
-                  prefixIcon: Icon(Icons.business_outlined),
+                  prefixIcon: const Icon(Icons.business_outlined),
+                  suffixIcon:
+                      _isImported ? const Icon(Icons.lock_outline) : null,
                 ),
                 validator: (v) =>
                     Validators.required(v, field: 'La empresa', max: 100),
@@ -195,7 +228,7 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
                     ButtonSegment(value: m, label: Text(m.label)),
                 ],
                 selected: {_mode},
-                onSelectionChanged: _saving
+                onSelectionChanged: (_saving || _isImported)
                     ? null
                     : (s) => setState(() => _mode = s.first),
               ),

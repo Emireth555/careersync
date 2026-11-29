@@ -30,6 +30,10 @@ class JobApplication {
   final String? sourceJobId;
   final DateTime createdAt;
 
+  /// Importada desde la Comunidad: puesto, empresa y modalidad vienen de la
+  /// oferta publicada y no se editan.
+  bool get isImported => sourceJobId != null;
+
   factory JobApplication.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? <String, dynamic>{};
     return JobApplication(
