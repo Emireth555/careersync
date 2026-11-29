@@ -32,6 +32,18 @@ lib/
 firestore.rules    reglas de seguridad de Firestore
 ```
 
+## Requisitos previos
+
+- Flutter estable con Dart 3.13.2 o superior (probado con Flutter 3.47.2).
+- Android Studio o el SDK de Android, y un teléfono Android con depuración USB
+  (o un emulador con Google Play).
+- [Firebase CLI](https://firebase.google.com/docs/cli) con sesión iniciada
+  (`firebase login`).
+- FlutterFire CLI:
+  ```bash
+  dart pub global activate flutterfire_cli
+  ```
+
 ## Cómo ejecutarlo
 
 1. Clonar el repositorio e instalar dependencias:
@@ -40,18 +52,33 @@ firestore.rules    reglas de seguridad de Firestore
    cd careersync
    flutter pub get
    ```
-2. Crear un proyecto en Firebase y activar **Authentication** (correo y
-   contraseña) y **Cloud Firestore**.
-3. Generar la configuración de Firebase (estos archivos no se versionan):
+2. Crear un proyecto en Firebase y activar **Authentication** (proveedor
+   correo y contraseña) y **Cloud Firestore**.
+   Recomendado en *Authentication → Configuración*: activar la **protección
+   contra enumeración de correos** y una **política de contraseñas** igual a la
+   de la app (8 caracteres con mayúscula, minúscula, número y símbolo).
+3. Generar la configuración de Firebase para **tu** proyecto:
    ```bash
    flutterfire configure
    ```
-4. Publicar las reglas de `firestore.rules` en la consola de Firebase
-   (pestaña Reglas).
+   Esto crea `lib/firebase_options.dart` y `android/app/google-services.json`,
+   que no se versionan. El `firebase.json` del repositorio apunta al proyecto
+   original del autor; `flutterfire configure` lo reemplaza por el tuyo.
+4. Publicar las reglas: copiar el contenido de `firestore.rules` en la consola
+   de Firebase (*Firestore Database → Reglas*) y pulsar **Publicar**.
 5. Conectar un dispositivo Android y ejecutar:
    ```bash
    flutter run
    ```
+
+### Compilar un APK de release
+
+```bash
+flutter build apk --release --obfuscate --split-debug-info=build/symbols
+```
+
+El APK queda en `build/app/outputs/flutter-apk/app-release.apk`. Para este
+proyecto académico se firma con la llave de depuración.
 
 ## Pruebas
 
@@ -73,6 +100,12 @@ flutter test
   Firestore (tablero privado y comunidad).
 - Configuración de Firebase excluida del repositorio; copias de seguridad de
   Android y tráfico HTTP desactivados.
+- Código ofuscado en el APK de release (`--obfuscate`).
+
+**Limitaciones conocidas:** las vacantes con 3 o más reportes se ocultan en
+la app (moderación del lado del cliente); las reglas no impiden leerlas
+directamente por la API. La caché local de Firestore permanece en el
+almacenamiento privado de la app después de cerrar sesión.
 
 ## Proceso de desarrollo
 
