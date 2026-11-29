@@ -55,12 +55,16 @@ class AuthService {
     }
   }
 
-  /// Recarga al usuario y el token, para que las reglas vean email_verified.
+  /// Refresca el token y recarga al usuario, para que las reglas vean
+  /// email_verified. El orden importa: primero el token nuevo y después
+  /// reload(), que es lo que emite userChanges y abre los listeners; al
+  /// revés, los listeners se abren con el token viejo y reciben
+  /// PERMISSION_DENIED.
   Future<bool> refreshVerification() async {
     final user = _auth.currentUser;
     if (user == null) return false;
-    await user.reload();
     await user.getIdToken(true);
+    await user.reload();
     return _auth.currentUser?.emailVerified ?? false;
   }
 
