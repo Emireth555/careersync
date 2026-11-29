@@ -6,15 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 JobApplication _app({String? sourceJobId}) => JobApplication(
-      id: 'a1',
-      title: 'Dev Flutter',
-      company: 'Acme',
-      stage: ApplicationStage.applied,
-      mode: WorkMode.hybrid,
-      appliedAt: DateTime(2026, 11, 1),
-      createdAt: DateTime(2026, 11, 1),
-      sourceJobId: sourceJobId,
-    );
+  id: 'a1',
+  title: 'Dev Flutter',
+  company: 'Acme',
+  stage: ApplicationStage.applied,
+  mode: WorkMode.hybrid,
+  appliedAt: DateTime(2026, 11, 1),
+  createdAt: DateTime(2026, 11, 1),
+  sourceJobId: sourceJobId,
+);
 
 Future<void> _pumpForm(WidgetTester tester, JobApplication app) async {
   // Pantalla alta para que el ListView construya todos los campos.
@@ -28,25 +28,30 @@ Future<void> _pumpForm(WidgetTester tester, JobApplication app) async {
   );
 }
 
-bool _enabledByKey(WidgetTester tester, String key) => tester
-    .widget<TextField>(find.descendant(
-      of: find.byKey(ValueKey(key)),
-      matching: find.byType(TextField),
-    ))
-    .enabled!;
+TextField _fieldByKey(WidgetTester tester, String key) =>
+    tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
 
 bool _enabledByLabel(WidgetTester tester, String label) => tester
-    .widget<TextField>(find.descendant(
-      of: find.widgetWithText(TextFormField, label),
-      matching: find.byType(TextField),
-    ))
+    .widget<TextField>(
+      find.descendant(
+        of: find.widgetWithText(TextFormField, label),
+        matching: find.byType(TextField),
+      ),
+    )
     .enabled!;
 
-bool _modeEditable(WidgetTester tester) => tester
-        .widget<SegmentedButton<WorkMode>>(
-            find.byType(SegmentedButton<WorkMode>))
-        .onSelectionChanged !=
-    null;
+bool _modeLocked(WidgetTester tester) => tester
+    .widget<IgnorePointer>(find.byKey(const ValueKey('mode-lock')))
+    .ignoring;
+
+Set<WorkMode> _modeSelected(WidgetTester tester) => tester
+    .widget<SegmentedButton<WorkMode>>(find.byType(SegmentedButton<WorkMode>))
+    .selected;
 
 void main() {
   test('isImported depende de sourceJobId', () {
@@ -54,13 +59,35 @@ void main() {
     expect(_app(sourceJobId: 'job1').isImported, isTrue);
   });
 
-  testWidgets('importada: bloquea puesto, empresa y modalidad', (tester) async {
+  testWidgets('importada: puesto, empresa y modalidad de solo lectura', (
+    tester,
+  ) async {
     await _pumpForm(tester, _app(sourceJobId: 'job1'));
 
-    expect(find.textContaining('Importada de la Comunidad'), findsOneWidget);
-    expect(_enabledByKey(tester, 'field-title'), isFalse);
-    expect(_enabledByKey(tester, 'field-company'), isFalse);
-    expect(_modeEditable(tester), isFalse);
+    // Sin aviso ni candados.
+    expect(find.textContaining('Importada de la Comunidad'), findsNothing);
+    expect(find.byIcon(Icons.lock_outline), findsNothing);
+
+    // Solo lectura, pero habilitados: conservan los colores del tema.
+    for (final key in ['field-title', 'field-company']) {
+      final field = _fieldByKey(tester, key);
+      expect(field.readOnly, isTrue);
+      expect(field.enabled, isTrue);
+    }
+
+    // La modalidad no cambia al tocarla y sigue con su estilo normal.
+    expect(_modeLocked(tester), isTrue);
+    expect(
+      tester
+          .widget<SegmentedButton<WorkMode>>(
+            find.byType(SegmentedButton<WorkMode>),
+          )
+          .onSelectionChanged,
+      isNotNull,
+    );
+    await tester.tap(find.text('Remoto'), warnIfMissed: false);
+    await tester.pump();
+    expect(_modeSelected(tester), {WorkMode.hybrid});
 
     expect(_enabledByLabel(tester, 'Salario mínimo'), isTrue);
     expect(_enabledByLabel(tester, 'Salario máximo'), isTrue);
@@ -74,10 +101,13 @@ void main() {
   testWidgets('manual: todos los campos son editables', (tester) async {
     await _pumpForm(tester, _app());
 
-    expect(find.textContaining('Importada de la Comunidad'), findsNothing);
-    expect(_enabledByKey(tester, 'field-title'), isTrue);
-    expect(_enabledByKey(tester, 'field-company'), isTrue);
-    expect(_modeEditable(tester), isTrue);
+    for (final key in ['field-title', 'field-company']) {
+      expect(_fieldByKey(tester, key).readOnly, isFalse);
+    }
+    expect(_modeLocked(tester), isFalse);
+    await tester.tap(find.text('Remoto'));
+    await tester.pump();
+    expect(_modeSelected(tester), {WorkMode.remote});
     expect(_enabledByLabel(tester, 'Notas de preparación'), isTrue);
   });
 }

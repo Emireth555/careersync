@@ -105,8 +105,9 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
     final service = ref.read(applicationsServiceProvider);
 
     try {
-      final write =
-          _isEditing ? service.update(uid, app) : service.add(uid, app);
+      final write = _isEditing
+          ? service.update(uid, app)
+          : service.add(uid, app);
       await write.timeout(offlineWriteTimeout);
       if (mounted) Navigator.of(context).pop();
     } on TimeoutException {
@@ -148,40 +149,17 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
-              if (_isImported) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.lock_outline, size: 18, color: colors.primary),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'Importada de la Comunidad: puesto, empresa y '
-                          'modalidad se conservan como en la oferta original.',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
               TextFormField(
                 key: const ValueKey('field-title'),
                 controller: _title,
-                enabled: !_saving && !_isImported,
+                enabled: !_saving,
+                readOnly: _isImported,
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.sentences,
                 inputFormatters: [LengthLimitingTextInputFormatter(100)],
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Puesto',
-                  prefixIcon: const Icon(Icons.work_outline),
-                  suffixIcon:
-                      _isImported ? const Icon(Icons.lock_outline) : null,
+                  prefixIcon: Icon(Icons.work_outline),
                 ),
                 validator: (v) =>
                     Validators.required(v, field: 'El puesto', max: 100),
@@ -190,15 +168,14 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
               TextFormField(
                 key: const ValueKey('field-company'),
                 controller: _company,
-                enabled: !_saving && !_isImported,
+                enabled: !_saving,
+                readOnly: _isImported,
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.words,
                 inputFormatters: [LengthLimitingTextInputFormatter(100)],
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Empresa',
-                  prefixIcon: const Icon(Icons.business_outlined),
-                  suffixIcon:
-                      _isImported ? const Icon(Icons.lock_outline) : null,
+                  prefixIcon: Icon(Icons.business_outlined),
                 ),
                 validator: (v) =>
                     Validators.required(v, field: 'La empresa', max: 100),
@@ -221,16 +198,22 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
               const SizedBox(height: 14),
               Text('Modalidad', style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 8),
-              SegmentedButton<WorkMode>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final m in WorkMode.values)
-                    ButtonSegment(value: m, label: Text(m.label)),
-                ],
-                selected: {_mode},
-                onSelectionChanged: (_saving || _isImported)
-                    ? null
-                    : (s) => setState(() => _mode = s.first),
+              // En importadas se ignoran los toques, pero el botón conserva
+              // los colores normales para que se vea cuál está activa.
+              IgnorePointer(
+                key: const ValueKey('mode-lock'),
+                ignoring: _isImported,
+                child: SegmentedButton<WorkMode>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final m in WorkMode.values)
+                      ButtonSegment(value: m, label: Text(m.label)),
+                  ],
+                  selected: {_mode},
+                  onSelectionChanged: _saving
+                      ? null
+                      : (s) => setState(() => _mode = s.first),
+                ),
               ),
               const SizedBox(height: 14),
               Row(
@@ -246,8 +229,9 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
                         FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(8),
                       ],
-                      decoration:
-                          const InputDecoration(labelText: 'Salario mínimo'),
+                      decoration: const InputDecoration(
+                        labelText: 'Salario mínimo',
+                      ),
                       validator: Validators.optionalSalary,
                     ),
                   ),
@@ -262,8 +246,9 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
                         FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(8),
                       ],
-                      decoration:
-                          const InputDecoration(labelText: 'Salario máximo'),
+                      decoration: const InputDecoration(
+                        labelText: 'Salario máximo',
+                      ),
                       validator: (v) =>
                           Validators.optionalSalary(v) ??
                           Validators.salaryRange(_salaryMin.text, v),
@@ -296,7 +281,9 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
                           setState(() => _nextDate = d);
                         }
                       },
-                onClear: _saving ? null : () => setState(() => _nextDate = null),
+                onClear: _saving
+                    ? null
+                    : () => setState(() => _nextDate = null),
               ),
               const SizedBox(height: 14),
               TextFormField(
@@ -310,11 +297,8 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
                   labelText: 'Notas de preparación',
                   alignLabelWithHint: true,
                 ),
-                validator: (v) => Validators.optionalMax(
-                  v,
-                  field: 'Las notas',
-                  max: 1000,
-                ),
+                validator: (v) =>
+                    Validators.optionalMax(v, field: 'Las notas', max: 1000),
               ),
               const SizedBox(height: 20),
               FilledButton(
@@ -325,7 +309,9 @@ class _ApplicationFormScreenState extends ConsumerState<ApplicationFormScreen> {
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(_isEditing ? 'Guardar cambios' : 'Crear postulación'),
+                    : Text(
+                        _isEditing ? 'Guardar cambios' : 'Crear postulación',
+                      ),
               ),
             ],
           ),
