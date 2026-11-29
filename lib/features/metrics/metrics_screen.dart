@@ -21,10 +21,13 @@ class MetricsScreen extends ConsumerWidget {
       ),
       body: metrics.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => const EmptyState(
+        error: (error, stack) => EmptyState(
           icon: Icons.cloud_off_outlined,
           title: 'No se pudieron cargar tus métricas',
           message: 'Revisa tu conexión e inténtalo de nuevo',
+          action: RetryButton(
+            onPressed: () => ref.invalidate(applicationsProvider),
+          ),
         ),
         data: (m) {
           if (m.total == 0) {

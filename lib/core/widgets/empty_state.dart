@@ -1,5 +1,22 @@
 import 'package:flutter/material.dart';
 
+/// Botón estándar para los estados de error.
+class RetryButton extends StatelessWidget {
+  const RetryButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+      onPressed: onPressed,
+      icon: const Icon(Icons.refresh),
+      label: const Text('Reintentar'),
+    );
+  }
+}
+
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,

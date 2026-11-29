@@ -1,3 +1,4 @@
+import 'package:finalproject/core/widgets/empty_state.dart';
 import 'package:finalproject/features/auth/login_screen.dart';
 import 'package:finalproject/features/auth/verify_email_screen.dart';
 import 'package:finalproject/features/home/home_screen.dart';
@@ -16,8 +17,15 @@ class AuthGate extends ConsumerWidget {
       loading: () => const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       ),
-      error: (error, stack) => const Scaffold(
-        body: Center(child: Text('No se pudo cargar la sesión')),
+      error: (error, stack) => Scaffold(
+        body: EmptyState(
+          icon: Icons.cloud_off_outlined,
+          title: 'No se pudo cargar la sesión',
+          message: 'Revisa tu conexión e inténtalo de nuevo',
+          action: RetryButton(
+            onPressed: () => ref.invalidate(authStateProvider),
+          ),
+        ),
       ),
       data: (user) {
         if (user == null) return const LoginScreen();
