@@ -69,7 +69,8 @@ flutter test
   cambia en ±1 si se crea o borra el propio marcador, y el marcador solo puede
   crearse o borrarse si el contador cambia en esa misma operación.
 - Mensajes de error genéricos que no revelan si un correo existe.
-- Verificación de correo obligatoria antes de acceder a la comunidad.
+- Verificación de correo obligatoria, exigida también por las reglas de
+  Firestore (tablero privado y comunidad).
 - Configuración de Firebase excluida del repositorio; copias de seguridad de
   Android y tráfico HTTP desactivados.
 

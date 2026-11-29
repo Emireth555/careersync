@@ -45,14 +45,19 @@ service cloud.firestore {
         && d.createdAt is timestamp;
     }
 
-    match /users/{uid}/applications/{appId} {
-      allow read, delete: if isOwner(uid);
+    // Solo el dueño, y con el correo ya verificado.
+    function isVerifiedOwner(uid) {
+      return isVerified() && isOwner(uid);
+    }
 
-      allow create: if isOwner(uid)
+    match /users/{uid}/applications/{appId} {
+      allow read, delete: if isVerifiedOwner(uid);
+
+      allow create: if isVerifiedOwner(uid)
         && validApplication(request.resource.data)
         && request.resource.data.createdAt == request.time;
 
-      allow update: if isOwner(uid)
+      allow update: if isVerifiedOwner(uid)
         && validApplication(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt;
     }

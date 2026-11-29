@@ -14,7 +14,9 @@ final jobsServiceProvider = Provider<JobsService>((ref) => JobsService());
 /// Postulaciones privadas del usuario en sesión.
 final applicationsProvider = StreamProvider<List<JobApplication>>((ref) {
   final user = ref.watch(authStateProvider).value;
-  if (user == null) return Stream.value(const <JobApplication>[]);
+  if (user == null || !user.emailVerified) {
+    return Stream.value(const <JobApplication>[]);
+  }
   return ref.watch(applicationsServiceProvider).watchAll(user.uid);
 });
 
