@@ -65,8 +65,9 @@ flutter test
 - Validación de entradas en el cliente y en las reglas de Firestore (tipos,
   longitudes, enlaces `https`).
 - Datos privados aislados por usuario mediante reglas de acceso.
-- Contadores de la comunidad protegidos: solo se puede sumar o restar 1 si se
-  crea o borra el propio marcador, en la misma operación.
+- Contadores de la comunidad protegidos en ambos sentidos: el contador solo
+  cambia en ±1 si se crea o borra el propio marcador, y el marcador solo puede
+  crearse o borrarse si el contador cambia en esa misma operación.
 - Mensajes de error genéricos que no revelan si un correo existe.
 - Verificación de correo obligatoria antes de acceder a la comunidad.
 - Configuración de Firebase excluida del repositorio; copias de seguridad de

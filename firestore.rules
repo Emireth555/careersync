@@ -128,19 +128,38 @@ service cloud.firestore {
 
       allow delete: if isVerified() && resource.data.authorId == request.auth.uid;
 
-      match /saves/{uid} {
-        allow read: if isVerified();
-        allow create: if isVerified() && uid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['createdAt'])
+      // El marcador solo puede crearse o borrarse si, en la misma operación,
+      // el contador de la vacante cambia exactamente en +1 o -1.
+      function jobPath() {
+        return /databases/$(database)/documents/jobs/$(jobId);
+      }
+
+      function counterMovesBy(field, delta) {
+        return getAfter(jobPath()).data[field]
+          == get(jobPath()).data[field] + delta;
+      }
+
+      function validMarker() {
+        return request.resource.data.keys().hasOnly(['createdAt'])
           && request.resource.data.createdAt == request.time;
-        allow delete: if isVerified() && uid == request.auth.uid;
+      }
+
+      match /saves/{uid} {
+        allow read: if isVerified() && uid == request.auth.uid;
+        allow create: if isVerified() && uid == request.auth.uid
+          && validMarker()
+          && counterMovesBy('saveCount', 1);
+        // Si la vacante ya fue borrada por su autor, se permite limpiar
+        // el marcador huérfano.
+        allow delete: if isVerified() && uid == request.auth.uid
+          && (!exists(jobPath()) || counterMovesBy('saveCount', -1));
       }
 
       match /reports/{uid} {
         allow read: if isVerified() && uid == request.auth.uid;
         allow create: if isVerified() && uid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['createdAt'])
-          && request.resource.data.createdAt == request.time;
+          && validMarker()
+          && counterMovesBy('reportCount', 1);
       }
     }
   }
