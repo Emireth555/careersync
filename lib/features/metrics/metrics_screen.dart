@@ -1,3 +1,4 @@
+import 'package:finalproject/core/theme/app_theme.dart';
 import 'package:finalproject/core/theme/stage_style.dart';
 import 'package:finalproject/core/utils/formatters.dart';
 import 'package:finalproject/core/widgets/account_menu.dart';
@@ -49,6 +50,8 @@ class MetricsScreen extends ConsumerWidget {
                       label: 'Postulaciones',
                       value: '${m.total}',
                       caption: 'en total',
+                      color: AppColors.accent,
+                      highlight: true,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -58,6 +61,7 @@ class MetricsScreen extends ConsumerWidget {
                       label: 'Activas',
                       value: '${m.active}',
                       caption: 'en proceso',
+                      color: AppColors.amber,
                     ),
                   ),
                 ],
@@ -71,6 +75,7 @@ class MetricsScreen extends ConsumerWidget {
                       label: 'Tasa de respuesta',
                       value: '${(m.responseRate * 100).round()}%',
                       caption: '${m.responded} de ${m.total} respondieron',
+                      color: AppColors.teal,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -80,6 +85,7 @@ class MetricsScreen extends ConsumerWidget {
                       label: 'Ofertas',
                       value: '${m.count(ApplicationStage.offer)}',
                       caption: 'recibidas',
+                      color: AppColors.success,
                     ),
                   ),
                 ],
@@ -131,48 +137,93 @@ class _StatCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.caption,
+    required this.color,
+    this.highlight = false,
   });
 
   final IconData icon;
   final String label;
   final String value;
   final String caption;
+  final Color color;
+
+  /// Tarjeta principal: fondo con el degradado de marca y texto blanco.
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 18, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: theme.textTheme.bodySmall,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+    final isDark = theme.brightness == Brightness.dark;
+    final onCard = highlight ? Colors.white : null;
+    final captionColor = highlight
+        ? Colors.white.withValues(alpha: 0.8)
+        : theme.textTheme.bodySmall?.color;
+
+    final content = Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: highlight
+                      ? Colors.white.withValues(alpha: 0.18)
+                      : color.withValues(alpha: isDark ? 0.22 : 0.12),
+                  borderRadius: BorderRadius.circular(9),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              value,
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.5,
+                child: Icon(icon, size: 18, color: onCard ?? color),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: captionColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            value,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              color: onCard,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
             ),
-            const SizedBox(height: 2),
-            Text(caption, style: theme.textTheme.bodySmall),
-          ],
-        ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            caption,
+            style: theme.textTheme.bodySmall?.copyWith(color: captionColor),
+          ),
+        ],
       ),
+    );
+
+    if (!highlight) return Card(child: content);
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppColors.brandGradient,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          if (!isDark)
+            BoxShadow(
+              color: AppColors.accentDeep.withValues(alpha: 0.25),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+        ],
+      ),
+      child: content,
     );
   }
 }
@@ -282,13 +333,18 @@ class _UpcomingTile extends StatelessWidget {
             width: 44,
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
-              border: Border.all(color: theme.colorScheme.outline),
+              color: AppColors.accent.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               formatShortDate(date).replaceFirst(' ', '\n'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, height: 1.3),
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.3,
+                fontWeight: FontWeight.w600,
+                color: AppColors.accent,
+              ),
             ),
           ),
           const SizedBox(width: 12),

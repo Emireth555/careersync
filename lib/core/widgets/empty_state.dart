@@ -40,8 +40,18 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withValues(
+                  alpha: theme.brightness == Brightness.dark ? 0.20 : 0.10,
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 38, color: theme.colorScheme.primary),
+            ),
+            const SizedBox(height: 18),
             Text(
               title,
               style: theme.textTheme.titleMedium,
@@ -55,10 +65,7 @@ class EmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ],
-            if (action != null) ...[
-              const SizedBox(height: 20),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 20), action!],
           ],
         ),
       ),

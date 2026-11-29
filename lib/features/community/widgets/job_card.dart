@@ -1,5 +1,7 @@
+import 'package:finalproject/core/theme/app_theme.dart';
 import 'package:finalproject/core/theme/stage_style.dart';
 import 'package:finalproject/core/utils/formatters.dart';
+import 'package:finalproject/core/widgets/company_avatar.dart';
 import 'package:finalproject/models/shared_job.dart';
 import 'package:finalproject/providers/data_providers.dart';
 import 'package:flutter/material.dart';
@@ -40,12 +42,26 @@ class JobCard extends ConsumerWidget {
           children: [
             Row(
               children: [
+                CompanyAvatar(name: job.company),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    job.title,
-                    style: theme.textTheme.titleMedium,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        job.title,
+                        style: theme.textTheme.titleMedium,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        job.company,
+                        style: theme.textTheme.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
                 PopupMenuButton<JobAction>(
@@ -66,11 +82,7 @@ class JobCard extends ConsumerWidget {
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Text(job.company, style: theme.textTheme.bodyMedium),
-            ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Wrap(
@@ -79,16 +91,17 @@ class JobCard extends ConsumerWidget {
                 children: [
                   _Chip(icon: job.mode.icon, label: job.mode.label),
                   if (job.location.isNotEmpty)
-                    _Chip(
-                      icon: Icons.place_outlined,
-                      label: job.location,
-                    ),
+                    _Chip(icon: Icons.place_outlined, label: job.location),
                   _Chip(
                     icon: Icons.schedule,
                     label: formatTimeAgo(job.createdAt),
                   ),
                   if (isAuthor)
-                    _Chip(icon: Icons.person_outline, label: 'Tu publicación'),
+                    _Chip(
+                      icon: Icons.person_outline,
+                      label: 'Tu publicación',
+                      color: AppColors.teal,
+                    ),
                 ],
               ),
             ),
@@ -118,9 +131,7 @@ class JobCard extends ConsumerWidget {
                   ),
                   label: Text('${job.saveCount}'),
                   style: TextButton.styleFrom(
-                    foregroundColor: saved
-                        ? theme.colorScheme.primary
-                        : muted,
+                    foregroundColor: saved ? theme.colorScheme.primary : muted,
                   ),
                 ),
                 const Spacer(),
@@ -145,19 +156,25 @@ class JobCard extends ConsumerWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.icon, required this.label});
+  const _Chip({required this.icon, required this.label, this.color});
 
   final IconData icon;
   final String label;
 
+  /// Si se indica, el chip se resalta con ese color.
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.color;
+    final muted = color ?? theme.textTheme.bodySmall?.color;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.outline),
+        color: color?.withValues(alpha: 0.10),
+        border: Border.all(
+          color: color?.withValues(alpha: 0.35) ?? theme.colorScheme.outline,
+        ),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
