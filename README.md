@@ -95,6 +95,8 @@ flutter test
 - Contadores de la comunidad protegidos en ambos sentidos: el contador solo
   cambia en ±1 si se crea o borra el propio marcador, y el marcador solo puede
   crearse o borrarse si el contador cambia en esa misma operación.
+- Las postulaciones importadas de la Comunidad conservan puesto, empresa y
+  modalidad: la app los muestra de solo lectura y las reglas rechazan cambiarlos.
 - Mensajes de error genéricos que no revelan si un correo existe.
 - Verificación de correo obligatoria, exigida también por las reglas de
   Firestore (tablero privado y comunidad).

@@ -50,6 +50,16 @@ service cloud.firestore {
       return isVerified() && isOwner(uid);
     }
 
+    // Si la postulación se importó de la Comunidad, puesto, empresa,
+    // modalidad y la referencia a la vacante no pueden cambiar.
+    function keepsImportedFields() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return !('sourceJobId' in before)
+        || (after.diff(before).affectedKeys()
+              .hasAny(['title', 'company', 'mode', 'sourceJobId']) == false);
+    }
+
     match /users/{uid}/applications/{appId} {
       allow read, delete: if isVerifiedOwner(uid);
 
@@ -59,7 +69,8 @@ service cloud.firestore {
 
       allow update: if isVerifiedOwner(uid)
         && validApplication(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.createdAt == resource.data.createdAt
+        && keepsImportedFields();
     }
 
     // ---------- Bolsa de vacantes compartidas ----------
