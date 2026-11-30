@@ -34,8 +34,8 @@ class JobCard extends ConsumerWidget {
     final saved = savedState.value ?? false;
     final muted = theme.textTheme.bodySmall?.color;
     final isDark = theme.brightness == Brightness.dark;
-    // Cada vacante toma el color de su empresa (el mismo del avatar).
-    final brand = CompanyAvatar.colorFor(job.company);
+    // Cada vacante tiene su propio color (por id), igual que su avatar.
+    final brand = CompanyAvatar.colorFor(job.id);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -61,7 +61,7 @@ class JobCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  CompanyAvatar(name: job.company),
+                  CompanyAvatar(name: job.company, colorKey: job.id),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
 
-/// Inicial de la empresa sobre un tono apagado, siempre el mismo para el
-/// mismo nombre. Da color a las listas sin saturarlas.
+/// Inicial de la empresa sobre un tono apagado. Da color a las listas sin
+/// saturarlas. El color sale de [colorKey] (por defecto, el nombre).
 class CompanyAvatar extends StatelessWidget {
-  const CompanyAvatar({super.key, required this.name, this.size = 40});
+  const CompanyAvatar({
+    super.key,
+    required this.name,
+    this.colorKey,
+    this.size = 40,
+  });
 
   final String name;
+
+  /// Clave para elegir el color; p. ej. el id de una vacante para que cada
+  /// publicación tenga el suyo aunque sea de la misma empresa.
+  final String? colorKey;
   final double size;
 
   static const _palette = [
@@ -19,24 +28,29 @@ class CompanyAvatar extends StatelessWidget {
     Color(0xFF5F6B7D), // pizarra
   ];
 
-  /// Color estable a partir del nombre (no depende de hashCode, que cambia
-  /// entre ejecuciones).
-  static Color colorFor(String name) {
-    final key = name.trim().toLowerCase();
-    var sum = 0;
-    for (final unit in key.codeUnits) {
-      sum = (sum * 31 + unit) & 0x7fffffff;
+  /// Color estable a partir de una clave. Usa FNV-1a (32 bits), que reparte
+  /// bien entre los colores; no usa hashCode porque cambia entre ejecuciones.
+  /// (El cálculo anterior, suma*31 + letra, caía casi siempre en el mismo
+  /// color: 31 ≡ -1 (mod 8).)
+  static Color colorFor(String key) {
+    var hash = 0x811c9dc5;
+    for (final unit in key.trim().toLowerCase().codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xffffffff;
     }
-    return _palette[sum % _palette.length];
+    // Mezcla los bits altos con los bajos antes de tomar el residuo.
+    hash ^= hash >> 16;
+    return _palette[hash % _palette.length];
   }
 
   @override
   Widget build(BuildContext context) {
-    final color = colorFor(name);
+    final color = colorFor(colorKey ?? name);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final trimmed = name.trim();
-    final initial =
-        trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
+    final initial = trimmed.isEmpty
+        ? '?'
+        : trimmed.characters.first.toUpperCase();
 
     return Container(
       width: size,
