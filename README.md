@@ -124,4 +124,4 @@ prompts acotados, ramas por fase en Git y revisión de apego a OWASP:
 
 ## Autor
 
-Joj, Ingeniería en Sistemas Computacionales, ITS Saltillo.
+Johana Emireth Cerda Flores, Ingeniería en Sistemas Computacionales, ITS Saltillo.
